@@ -195,10 +195,13 @@ h1{font-weight:600;letter-spacing:-.03em}.v,.nums,.big,.ch h3{font-weight:600;le
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const O={dayType:["Trade","No trade","Paper"],market:["Forex","Commodity","Index","Crypto"],bias:["Bullish","Bearish","None"],result:["Win","Loss","Breakeven","Ongoing"],zone:["OB","FVG next to OB"],slMethod:["Beyond rejection candle","Beyond OB edge"],variant:["Fixed 2R","BE at 1R"],news:["None","Medium","High"],account:["MT5","Binance"]};
-const L={dayType:"Day type",market:"Market",bias:"Bias",result:"Result",zone:"Zone",slMethod:"SL method",variant:"Variant",news:"News",account:"Account"};
-const DEC=["Followed all rules","Clean setup","SL moved to BE","News spike","SL too tight","Entered late","Outside window","Bias wrong","Emotion","Spread"];
-const BRK=["Outside time window","High-impact news day","Inside medium-news buffer","No bias / against bias","Second touch of the FVG / OB","Entered before the 5m rejection candle closed","No valid FVG / FVG mitigated","Structure not from the current trading day","Plan not written first","Moved SL","Widened SL","Risk above 1%","Skipped spread check","Skipped 2R room line","More than 1 trade","Took the lower-volume pair","Revenge / FOMO","Closed early / held late","Left a pending order live after 2R hit","Entered at market, not a pending limit at the rejection close","Pending order never filled but logged as a loss"];
+const O={dayType:["Trade","No trade","Paper"],market:["Forex","Commodity","Index","Crypto"],bias:["Bullish","Bearish","None"],result:["Win","Loss","Breakeven","Ongoing"],zone:["OB","FVG next to OB"],slMethod:["Beyond OB","Beyond mitigation candle"],news:["None","Medium","High"],account:["Maven Trading","MT5 demo","TradingView paper trade"]};
+const L={dayType:"Day type",market:"Market",bias:"Bias",result:"Result",zone:"Zone",slMethod:"SL method",news:"News",account:"Account"};
+const DEC=["Followed all rules","Clean setup","Hit 2R target","Breakeven at +1R","Stopped out on a clean setup","News spike","Choppy session","Bias wrong","Weak sweep or structure shift","Pending order not filled","Spread","Emotion"];
+const BRK=["Outside time window","High-impact news day","Inside medium-news buffer","No bias / against bias","Market was choppy","No sweep and structure shift with a body close","No valid FVG / FVG not at the OB","Second touch of the FVG / OB, or FVG already mitigated","Structure not from the current trading day","Plan not written first","Acted before the mitigation candle closed","Entered at market, not a pending limit at the mitigation close","Stop not beyond the mitigation candle","Skipped spread check","Skipped 2R room line","Risk above 1.6%","Did not move SL to breakeven at +1R","Moved, widened or removed SL (other than breakeven at +1R)","More than 1 trade in the day","Took the lower-volume pair","Pending order left live after 2R or window close","Pending order never filled but logged as a loss","Revenge / FOMO","Closed early / held late"];
+const CK=["No high-impact news today, and I am outside the 30-minute medium-news buffer","Daily bias is clear (previous daily close beyond previous high or low)","Plan is written down before I place any order","Time is inside 6:30 PM to 9:30 PM IST","Market is not choppy","Spread is within 10 to 15% of the stop distance","Swing high/low swept, then structure shift with a candle body close","FVG formed during displacement and sits inside or beside the OB","First touch of the FVG: a candle tapped it and closed in my direction","Pending limit order is at the mitigation candle close (not a market entry)","Stop is beyond the mitigation candle","If two pairs qualified, I picked the higher-volume one","2R target has clear room","Risk is exactly 1.6% and this is the first trade today"];
+let legacy={decided:[],broken:[]};
+const SLM=v=>v==="Beyond OB edge"?"Beyond OB":v==="Beyond rejection candle"?"Beyond mitigation candle":v;
 const PC={Win:"win",Loss:"loss",Breakeven:"win",Ongoing:"on"};
 let T=[],ref=null,del=null,loaded=false,editing=null,editTs=0,tgt=0,tdb=null,tedit=false,sbal=2500,teq=0,pst=0,trs=0,rconf=false,mls=0,rng="all";
 const money=n=>(n<0?"-$":"$")+Math.abs(n).toFixed(2),rf=n=>(n>0?"+":"")+n.toFixed(1)+"R";
@@ -344,7 +347,7 @@ function renderDash(){
   $("#dash").innerHTML=`<div class="r1"><div class="card" id="clock" style="--i:0"></div>${tcard()}</div><div class="r2">${tl.big}${discipline(s)}</div><div class="rm">
 <div class="grid">${tl.cards.map((c,i)=>`<div class="card" style="--i:${i+1}"><div class="k">${c[0]}</div><div class="v">${c[1]}</div></div>`).join("")}</div>
 <div class="two2"><div><h2>Account balance</h2><div class="card" style="--i:2">${balChart()}</div></div>
-<div><h2>Top trades</h2><div class="card" style="--i:3">${topTrades2(s)}</div><a class="card rb" href="https://drive.google.com/file/d/1FgLdw3GW4nvUVMMqaZ_J9UKZiNhTrVa7/view?usp=drivesdk" target="_blank" rel="noopener" style="--i:4"><svg class="rbi" viewBox="0 0 24 24" fill="none" stroke="#C6F432" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H18v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H18v-3"/><path d="M9 7.5h5M9 11h5"/></svg><div class="rbt"><b>Rulebook</b><span>Strategy playbook · PDF</span></div><span class="rbg">›</span></a>
+<div><h2>Top trades</h2><div class="card" style="--i:3">${topTrades2(s)}</div><a class="card rb" href="https://drive.google.com/file/d/1hLR46WNRUEtNg7B3Xs2kwZgfzpYffp9Z/view?usp=drivesdk" target="_blank" rel="noopener" style="--i:4"><svg class="rbi" viewBox="0 0 24 24" fill="none" stroke="#C6F432" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H18v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H18v-3"/><path d="M9 7.5h5M9 11h5"/></svg><div class="rbt"><b>Rulebook</b><span>Strategy playbook · PDF</span></div><span class="rbg">›</span></a>
 </div></div></div><h2>Calendar</h2><div id="cal"></div>
 `;
   tick();cu2();renderCal();
@@ -364,7 +367,7 @@ function tick(){
 function renderList(){
   const a=[...T].sort((x,y)=>(y.date||"").localeCompare(x.date||"")||(y.ts||0)-(x.ts||0));
   $("#list").innerHTML=a.length?a.map((t,i)=>{
-    const nt=t.dayType==="No trade",tg=[t.zone,t.slMethod,t.variant,t.news&&t.news!=="None"?t.news+" news":"",nt?"":(t.inWindow?"In window":"Outside window"),nt?"":(t.rulesFollowed?"Rules followed":"Rules broken")].filter(Boolean);
+    const nt=t.dayType==="No trade",tg=[t.zone,SLM(t.slMethod),t.news&&t.news!=="None"?t.news+" news":"",nt?"":(t.inWindow?"In window":"Outside window"),nt?"":(t.rulesFollowed?"Rules followed":"Rules broken"),(nt||!(t.checks&&t.checks.length))?"":"Checklist "+t.checks.length+"/"+CK.length].filter(Boolean);
     return`<div class="card s-${PC[t.result]||"x"}" style="--i:${Math.min(i,8)}"><div class="row" style="margin-top:0"><b>${esc(t.pair)}</b><span class="pill ${PC[t.result]||"x"}">${esc(t.result||t.dayType)}</span></div>
 <div class="mut sm">${esc(t.date)} · ${esc(t.market)} · ${esc(t.bias)} · ${esc(t.entryTime)}</div>
 <div class="row nums"><span class="${(+t.r||0)>=0?"pos":"neg"}">${rf(+t.r||0)}</span><span class="${(+t.pnl||0)>=0?"pos":"neg"}">${money(+t.pnl||0)}</span></div>
@@ -411,24 +414,32 @@ $("#add").innerHTML=`<div class="card"><h2 id="ft" style="margin-top:0">New entr
 <div class="two">${sel("dayType")}${sel("market")}${sel("bias")}${sel("result")}</div>
 <div class="two t2"><label>R2R (risk to reward)<input id="f_r" type="number" step="0.1" placeholder="2 or -1"></label><label>PnL ($)<input id="f_pnl" type="number" step="0.01"></label></div>
 <div class="two"><label>Entry time (IST)<input id="f_entryTime" placeholder="8:05 PM"></label>${sel("account")}${sel("zone")}${sel("slMethod")}</div>
-<div class="two"><label>Lot size<input id="f_lots" type="number" step="0.01" placeholder="0.10"></label>${sel("variant")}${sel("news")}</div>
+<div class="two t2"><label>Lot size<input id="f_lots" type="number" step="0.01" placeholder="0.10"></label>${sel("news")}</div>
 <label class="chk"><input type="checkbox" id="f_inWindow" checked>Entry inside the New York window</label>
 <label class="chk"><input type="checkbox" id="f_rulesFollowed" checked>All rules followed</label>
 <h2>What decided it</h2>${chips("f_decided",DEC)}<h2>Rules I broke (tick any)</h2>${chips("f_broken",BRK)}
 <label>Chart link<input id="f_c5" type="url" placeholder="https://www.tradingview.com/x/..."></label>
 <label>Review: what I did, what I felt, what to change<textarea id="f_review" rows="3"></textarea></label>
+<h2>Pre-trade checklist <span class="mut sm" id="ckn"></span></h2><div id="f_checks">${CK.map(x=>`<label class="chk"><input type="checkbox" class="ck" value="${x}">${x}</label>`).join("")}</div>
 <button class="save" id="save">Save entry</button><button class="btn hide" id="cancel" style="width:100%;margin-top:10px">Cancel edit</button><p class="note" id="msg"></p></div>`;
 
+const ckc=()=>{const e=$("#ckn");if(e)e.textContent=document.querySelectorAll("#f_checks .ck:checked").length+" / "+CK.length};
+document.addEventListener("change",e=>{if(e.target.classList&&e.target.classList.contains("ck"))ckc()});
+ckc();
 function reset(){
   editing=null;editTs=0;$("#ft").textContent="New entry";$("#save").textContent="Save entry";$("#cancel").classList.add("hide");
   ["pair","r","lots","pnl","entryTime","c5","review"].forEach(k=>$("#f_"+k).value="");$("#f_date").value=today();
   Object.keys(O).forEach(k=>$("#f_"+k).selectedIndex=0);$("#f_inWindow").checked=true;$("#f_rulesFollowed").checked=true;
   document.querySelectorAll(".cb.on").forEach(b=>b.classList.remove("on"));
+  legacy={decided:[],broken:[]};document.querySelectorAll("#f_checks .ck").forEach(i=>i.checked=false);ckc();
 }
 function load(t){
   editing=t.id;editTs=t.ts||0;$("#ft").textContent=t.result==="Ongoing"?"Close trade":"Edit entry";$("#save").textContent="Update entry";$("#cancel").classList.remove("hide");
   ["pair","date","r","lots","pnl","entryTime","c5","review"].forEach(k=>$("#f_"+k).value=t[k]==null?"":t[k]);
-  Object.keys(O).forEach(k=>{if(t[k])$("#f_"+k).value=t[k]});
+  Object.keys(O).forEach(k=>{if(t[k])$("#f_"+k).value=k==="slMethod"?SLM(t[k]):t[k]});
+  const ac=t.account==="MT5"?"Maven Trading":t.account==="Binance"?"MT5 demo":t.account;if(ac)$("#f_account").value=ac;
+  legacy={decided:(t.decided||[]).filter(x=>!DEC.includes(x)),broken:(t.broken||[]).filter(x=>!BRK.includes(x))};
+  document.querySelectorAll("#f_checks .ck").forEach(i=>i.checked=(t.checks||[]).includes(i.value));ckc();
   $("#f_inWindow").checked=!!t.inWindow;$("#f_rulesFollowed").checked=!!t.rulesFollowed;
   document.querySelectorAll("#f_decided .cb,#f_broken .cb").forEach(b=>b.classList.toggle("on",[...(t.decided||[]),...(t.broken||[])].includes(b.textContent)));
   $("#msg").textContent=t.result==="Ongoing"?"Set the result, R2R and PnL, then tap Update entry.":"";show("add");scrollTo({top:0,behavior:"smooth"});
@@ -437,7 +448,7 @@ async function save(){
   const g=k=>$("#f_"+k).value.trim(),on=id=>[...$("#"+id).querySelectorAll(".on")].map(b=>b.textContent);
   if(!g("pair")){$("#msg").textContent="Add a pair or market name first.";return}
   if(!ref){$("#msg").textContent="The journal isn’t connected yet. Try again in a moment.";return}
-  const d={pair:g("pair"),date:g("date"),r:parseFloat(g("r"))||0,lots:parseFloat(g("lots"))||0,pnl:parseFloat(g("pnl"))||0,entryTime:g("entryTime"),c5:g("c5"),review:g("review"),inWindow:$("#f_inWindow").checked,rulesFollowed:$("#f_rulesFollowed").checked,decided:on("f_decided"),broken:on("f_broken"),ts:editing?editTs:Date.now()};
+  const d={pair:g("pair"),date:g("date"),r:parseFloat(g("r"))||0,lots:parseFloat(g("lots"))||0,pnl:parseFloat(g("pnl"))||0,entryTime:g("entryTime"),c5:g("c5"),review:g("review"),inWindow:$("#f_inWindow").checked,rulesFollowed:$("#f_rulesFollowed").checked,decided:[...on("f_decided"),...legacy.decided],broken:[...on("f_broken"),...legacy.broken],checks:[...document.querySelectorAll("#f_checks .ck:checked")].map(i=>i.value),ts:editing?editTs:Date.now()};
   Object.keys(O).forEach(k=>d[k]=g(k));if(d.broken.length)d.rulesFollowed=false;if(d.broken.includes("Outside time window"))d.inWindow=false;if(d.dayType==="No trade"){d.result="";d.r=0;d.pnl=0}
   $("#save").disabled=true;$("#msg").textContent="Saving…";
   try{editing?await ref.doc(editing).set(d):await ref.add(d);$("#msg").textContent="";reset();show("list")}
@@ -517,8 +528,9 @@ function cleanTrade(x){
   const s=v=>typeof v==="string"?v.slice(0,2000):"",n=v=>Number.isFinite(+v)?+v:0,
     a=v=>Array.isArray(v)?v.filter(i=>typeof i==="string").slice(0,40).map(i=>i.slice(0,120)):[];
   if(typeof x.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(x.date))return null;
-  const d={date:x.date,ts:n(x.ts)||Date.now(),r:n(x.r),lots:n(x.lots),pnl:n(x.pnl),inWindow:!!x.inWindow,rulesFollowed:!!x.rulesFollowed,decided:a(x.decided),broken:a(x.broken)};
+  const d={date:x.date,ts:n(x.ts)||Date.now(),r:n(x.r),lots:n(x.lots),pnl:n(x.pnl),inWindow:!!x.inWindow,rulesFollowed:!!x.rulesFollowed,decided:a(x.decided),broken:a(x.broken),checks:a(x.checks)};
   ["pair","dayType","market","bias","result","zone","slMethod","variant","news","account","entryTime","c15","c5","review","reason"].forEach(k=>{if(x[k]!=null)d[k]=s(x[k])});
+  if(d.slMethod)d.slMethod=SLM(d.slMethod);if(d.account==="MT5")d.account="Maven Trading";else if(d.account==="Binance")d.account="MT5 demo";
   return{id:typeof x.id==="string"&&/^[\w-]{1,64}$/.test(x.id)?x.id:"",d};
 }
 async function readBackup(f){
